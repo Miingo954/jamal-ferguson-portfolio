@@ -289,6 +289,12 @@ button {
   );
 }
 
+@media (width > 1024px) {
+  .hero-portrait-crop > img {
+    top: -48px;
+  }
+}
+
 .doodle-hero::before {
   content: "✦";
   position: absolute;
