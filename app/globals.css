@@ -289,9 +289,31 @@ button {
   );
 }
 
-@media (width > 1024px) {
+@media (width > 1024px), (max-width: 640px) {
+  .hero-portrait-crop {
+    --portrait-offset: -48px;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .doodle-hero .hero-grid-full {
+    mask-image: linear-gradient(to bottom, #000, rgb(0 0 0 / 60%));
+  }
+
+  .hero-portrait-crop::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: calc(94% + var(--portrait-offset));
+    aspect-ratio: 1086 / 90;
+    background: radial-gradient(ellipse 50% 19% at 50% 80%, rgb(0 0 0 / 11%), rgb(0 0 0 / 8%) 68%, transparent 100%);
+  }
+
   .hero-portrait-crop > img {
-    top: -48px;
+    top: var(--portrait-offset);
+    /* A drop shadow clipped with the torso leaves rectangular edges on the grid. */
+    filter: none;
+    clip-path: polygon(0 0, 100% 0, 100% 75%, 76% 75%, 76% 70.5%, 26% 70.5%, 26% 75%, 0 75%);
   }
 }
 
@@ -1634,6 +1656,10 @@ button {
     max-width: 290px;
     margin-top: 1.25rem;
     transform: none;
+  }
+
+  .hero-portrait-crop {
+    --portrait-offset: -8%;
   }
 
   .hero-copy .type-line {
