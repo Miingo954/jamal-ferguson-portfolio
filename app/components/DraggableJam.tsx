@@ -28,6 +28,7 @@ export default function DraggableJam({ onOpenContact, onOpenChat, chatOpen, chat
   const [face, setFace] = useState<Face>("open");
   const [dragging, setDragging] = useState(false);
   const [released, setReleased] = useState(false);
+  const [showInstructions, setShowInstructions] = useState(true);
   const mascot = useRef<HTMLButtonElement>(null);
   const pointerOffset = useRef<Position>({ x: 0, y: 0 });
   const position = useRef<Position | null>(null);
@@ -36,6 +37,7 @@ export default function DraggableJam({ onOpenContact, onOpenChat, chatOpen, chat
   const velocity = useRef({ x: 0, y: 0 });
   const animationFrame = useRef<number | null>(null);
   const faceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const instructionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const bounds = () => jamBounds(
     mascot.current?.offsetWidth || 0,
@@ -77,6 +79,7 @@ export default function DraggableJam({ onOpenContact, onOpenChat, chatOpen, chat
   useEffect(() => () => {
     if (animationFrame.current !== null) cancelAnimationFrame(animationFrame.current);
     if (faceTimer.current) clearTimeout(faceTimer.current);
+    if (instructionTimer.current) clearTimeout(instructionTimer.current);
   }, []);
 
   const handlePointerDown = (event: PointerEvent<HTMLButtonElement>) => {
@@ -158,6 +161,9 @@ export default function DraggableJam({ onOpenContact, onOpenChat, chatOpen, chat
 
   const handleDoubleClick = () => {
     stop();
+    setShowInstructions(false);
+    if (instructionTimer.current) clearTimeout(instructionTimer.current);
+    instructionTimer.current = setTimeout(() => setShowInstructions(true), 900);
     draggingRef.current = false;
     position.current = null;
     velocity.current = { x: 0, y: 0 };
@@ -198,6 +204,11 @@ export default function DraggableJam({ onOpenContact, onOpenChat, chatOpen, chat
           draggable={false}
         />
       </button>
+      {!free && !chatOpen && showInstructions && (
+        <span className="jam-instructions" aria-hidden="true">
+          Hey, I’m Little Jam! Drag or toss me around, or double-click me to send me home.
+        </span>
+      )}
       <button
         type="button"
         className="jam-chat-bubble"

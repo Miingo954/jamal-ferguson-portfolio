@@ -2158,6 +2158,35 @@ button {
 
 }
 
+.jam-instructions {
+  position: fixed;
+  z-index: 62;
+  right: clamp(118px, calc(1vw + 122px), 136px);
+  bottom: clamp(112px, calc(9vh + 54px), 142px);
+  width: max-content;
+  max-width: min(260px, calc(100vw - 32px));
+  padding: 0.7rem 0.85rem;
+  border: 2px solid var(--color-ink);
+  border-radius: 16px 16px 4px 16px;
+  background: var(--color-panel);
+  color: var(--color-ink);
+  box-shadow: 4px 5px 0 rgb(25 25 24 / 22%);
+  font-size: 0.82rem;
+  font-weight: 750;
+  line-height: 1.35;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(5px) scale(0.96);
+  transform-origin: bottom right;
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+
+.jam-mascot:hover + .jam-instructions,
+.jam-mascot:focus-visible + .jam-instructions {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
 .jam-mascot.is-dragging {
   cursor: grabbing;
 
