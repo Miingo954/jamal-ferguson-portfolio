@@ -1,7 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import Image from "next/image";
+import dynamic from "next/dynamic";
+
+const LittleJamWalletChat = dynamic(() => import("./LittleJamWalletChat"), {
+  ssr: false,
+  loading: () => <p className="little-jam-chat__loading" role="status">Loading your AI connection…</p>,
+});
 
 type Message = {
   role: "user" | "assistant";
@@ -20,10 +26,17 @@ const welcomeMessage: Message = {
 };
 
 export default function LittleJamChat({ open, onClose, onActivityChange }: LittleJamChatProps) {
+  const [mode, setMode] = useState<"hosted" | "wallet">("hosted");
+  const [walletMood, setWalletMood] = useState<"idle" | "thinking" | "speaking">("idle");
   const [messages, setMessages] = useState<Message[]>([welcomeMessage]);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  const [avatarMood, setAvatarMood] = useState<"idle" | "thinking" | "speaking" | "error">("idle");
+  const [hostedMood, setAvatarMood] = useState<"idle" | "thinking" | "speaking" | "error">("idle");
+  const avatarMood = mode === "wallet" ? walletMood : hostedMood;
+  const handleWalletActivity = useCallback((activity: "idle" | "thinking" | "speaking") => {
+    setWalletMood(activity);
+    onActivityChange(activity);
+  }, [onActivityChange]);
   const [avatarBlinking, setAvatarBlinking] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const messageListRef = useRef<HTMLDivElement>(null);
@@ -34,8 +47,8 @@ export default function LittleJamChat({ open, onClose, onActivityChange }: Littl
   }, []);
 
   useEffect(() => {
-    if (open) inputRef.current?.focus();
-  }, [open]);
+    if (open && mode === "hosted") inputRef.current?.focus();
+  }, [open, mode]);
 
   useEffect(() => {
     if (!open || avatarMood !== "idle") {
@@ -66,7 +79,7 @@ export default function LittleJamChat({ open, onClose, onActivityChange }: Littl
   useEffect(() => {
     if (!open) return;
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape" && !document.querySelector("dialog.aic-backdrop[open]")) onClose();
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
@@ -156,39 +169,65 @@ export default function LittleJamChat({ open, onClose, onActivityChange }: Littl
         </button>
       </header>
 
-      <div ref={messageListRef} className="little-jam-chat__messages" aria-live="polite">
-        {messages.map((message, index) => (
-          <div className={`little-jam-message-row little-jam-message-row--${message.role}`} key={`${message.role}-${index}`}>
-            <p className={`little-jam-message little-jam-message--${message.role}`}>{message.content}</p>
-          </div>
-        ))}
-        {pending ? (
-          <p className="little-jam-message little-jam-message--assistant is-pending">
-            Thinking…
-          </p>
-        ) : null}
-        {error ? <p className="little-jam-chat__error">{error}</p> : null}
+      <div className="little-jam-chat__modes" role="group" aria-label="Choose how Little Jam answers">
+        <button
+          type="button"
+          aria-pressed={mode === "hosted"}
+          disabled={pending || walletMood === "thinking"}
+          onClick={() => setMode("hosted")}
+        >Little Jam</button>
+        <button
+          type="button"
+          aria-pressed={mode === "wallet"}
+          disabled={pending || walletMood === "thinking"}
+          onClick={() => {
+            if (mode === "wallet") return;
+            if (reactionTimerRef.current) clearTimeout(reactionTimerRef.current);
+            setAvatarMood("idle");
+            onActivityChange("idle");
+            setMode("wallet");
+          }}
+        >Use your own AI</button>
       </div>
+      {mode === "wallet" ? (
+        <LittleJamWalletChat onActivityChange={handleWalletActivity} />
+      ) : (
+        <>
+          <div ref={messageListRef} className="little-jam-chat__messages" aria-live="polite">
+            {messages.map((message, index) => (
+              <div className={`little-jam-message-row little-jam-message-row--${message.role}`} key={`${message.role}-${index}`}>
+                <p className={`little-jam-message little-jam-message--${message.role}`}>{message.content}</p>
+              </div>
+            ))}
+            {pending ? (
+              <p className="little-jam-message little-jam-message--assistant is-pending">
+                Thinking…
+              </p>
+            ) : null}
+            {error ? <p className="little-jam-chat__error">{error}</p> : null}
+          </div>
 
-      <form className="little-jam-chat__form" onSubmit={handleSubmit}>
-        <label className="sr-only" htmlFor="little-jam-message">
-          Message Little Jam
-        </label>
-        <input
-          ref={inputRef}
-          id="little-jam-message"
-          name="message"
-          maxLength={1_000}
-          autoComplete="off"
-          placeholder="Ask about Jamal…"
-          disabled={pending}
-          required
-        />
-        <button type="submit" disabled={pending}>
-          Send
-        </button>
-      </form>
-      <small>AI can make mistakes. Check important details with Jamal.</small>
+          <form className="little-jam-chat__form" onSubmit={handleSubmit}>
+            <label className="sr-only" htmlFor="little-jam-message">
+              Message Little Jam
+            </label>
+            <input
+              ref={inputRef}
+              id="little-jam-message"
+              name="message"
+              maxLength={1_000}
+              autoComplete="off"
+              placeholder="Ask about Jamal…"
+              disabled={pending}
+              required
+            />
+            <button type="submit" disabled={pending}>
+              Send
+            </button>
+          </form>
+          <small>AI can make mistakes. Check important details with Jamal.</small>
+        </>
+      )}
     </aside>
   );
 }
